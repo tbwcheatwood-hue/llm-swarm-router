@@ -70,6 +70,73 @@ def is_lan_reachable_agent_url(url: str) -> bool:
 # host (real, and what the Integrations page's "Docker" location needs on
 # Linux); link-local is a DHCP failure; loopback resolves to the *reader's*
 # machine and is never put on the wire.
+def peer_url_host(url: str) -> str:
+    """Lower-cased hostname of *url*, or ``""`` when it does not parse."""
+    from urllib.parse import urlparse
+
+    try:
+        return (
+            urlparse(url if "://" in url else "http://" + url).hostname or ""
+        ).lower()
+    except ValueError:
+        return ""
+
+
+def is_acceptable_peer_url(url: str) -> bool:
+    """Baseline check every peer address passes before it is stored.
+
+    ``http``/``https`` only, a real host, and not a loopback address or
+    ``localhost``: a loopback "peer" would make this agent fetch its own
+    services and (when a token is set) present the cluster token to them.
+    Hostnames are allowed here because ``swarm.peers`` is operator-written
+    and legitimately names machines; anything the LAN told us goes through
+    the stricter :func:`is_discovered_peer_url`.
+    """
+    if not url or "://" not in url:
+        return False
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower().rstrip(".")
+    if host == "localhost" or host.endswith(".localhost"):
+        return False
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return not (
+        addr.is_loopback
+        or addr.is_link_local  # includes cloud metadata endpoints
+        or addr.is_unspecified
+        or addr.is_multicast
+        or addr.is_reserved
+    )
+
+
+def is_discovered_peer_url(url: str) -> bool:
+    """Stricter rule for addresses the LAN handed us (mDNS TXT, subnet scan).
+
+    Adds two requirements on top of :func:`is_acceptable_peer_url`: the host
+    must be a literal IP (no name, so nothing to re-resolve somewhere else)
+    and it must not be a public address. Together with the loopback rule this
+    bounds where a cluster token can be sent to "somebody's private network",
+    which is the most a shared bearer token can promise before peers have
+    identities of their own.
+    """
+    if not is_acceptable_peer_url(url):
+        return False
+    try:
+        addr = ipaddress.ip_address(peer_url_host(url))
+    except ValueError:
+        return False
+    return not addr.is_global
+
+
 ADDRESS_KINDS = ("lan", "vpn", "container", "link_local", "loopback")
 
 _ADDRESS_KIND_RANK = {kind: index for index, kind in enumerate(ADDRESS_KINDS)}
@@ -286,6 +353,11 @@ async def fetch_agent_status(
     *,
     cluster_token: str = "",
 ) -> dict[str, Any] | None:
+    if not is_acceptable_peer_url(base_url):
+        logger.debug(
+            "refusing to fetch status from unacceptable peer url: %s", base_url
+        )
+        return None
     url = base_url.rstrip("/") + "/netllm/v1/status"
     try:
         resp = await client.get(url, headers=_auth_headers(cluster_token), timeout=3.0)
@@ -503,6 +575,12 @@ async def discover_lan_agents(
                 # Keep the row so callers can explain the rebind fix.
                 enriched.append(entry)
                 continue
+            # Only now is a request (and the token) about to leave: bound it.
+            if entry.get("source") == "mdns" and not is_discovered_peer_url(url):
+                logger.warning(
+                    "ignoring mDNS peer with unacceptable listen_url: %s", url
+                )
+                continue
             if entry.get("backends") is not None and entry.get("agent_id"):
                 entry.setdefault("source", entry.get("source", "scan"))
                 enriched.append(entry)
@@ -542,3 +620,34 @@ def models_from_status(status: dict[str, Any]) -> list[dict[str, str]]:
                 }
             )
     return rows
+
+
+def is_loopback_peer_url(url: str) -> bool:
+    """An ``http(s)`` URL whose host is a loopback literal (the one case
+    :func:`is_acceptable_peer_url` refuses that a test harness may relax)."""
+    if "://" not in url:
+        return False
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(url)
+        addr = ipaddress.ip_address((parsed.hostname or "").rstrip("."))
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and addr.is_loopback
+
+
+def sends_token_off_lan(url: str, cluster_token: str) -> bool:
+    """True when *url* is a public literal address and a token would be sent.
+
+    The guard the gossip/heartbeat senders use before they attach
+    ``Authorization``. Configured peers may be named (that is the operator's
+    choice) but a literal public address is never where a LAN swarm's shared
+    secret belongs.
+    """
+    if not cluster_token or not is_acceptable_peer_url(url):
+        return False
+    try:
+        return ipaddress.ip_address(peer_url_host(url)).is_global
+    except ValueError:
+        return False

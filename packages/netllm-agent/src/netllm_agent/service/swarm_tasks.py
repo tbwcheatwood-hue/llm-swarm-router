@@ -15,6 +15,7 @@ import asyncio
 import logging
 from typing import Any
 
+from netllm_discovery.lan import is_discovered_peer_url
 from netllm_discovery.swarm import (
     PeerRecord,
     normalize_peer_endpoints,
@@ -36,6 +37,14 @@ _SCAN_SOURCE_TO_DISCOVERY = {
 logger = logging.getLogger(__name__)
 
 __all__ = ["SwarmTasksMixin"]
+
+
+def _peer_int(payload: dict[str, Any], key: str) -> int:
+    """A non-negative int from peer-supplied JSON; anything else is 0."""
+    try:
+        return max(0, int(payload.get(key, 0) or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 class SwarmTasksMixin:
@@ -86,6 +95,17 @@ class SwarmTasksMixin:
         agent_id = payload.get("agent_id", "")
         if not agent_id or agent_id == self.config.agent.agent_id:
             return
+        # With no cluster token this route is open to the LAN, so the claimed
+        # address is untrusted input: it is where gossip would post our
+        # status (and token), and where inference would be forwarded.
+        listen_url = str(payload.get("listen_url", "") or "").rstrip("/")
+        if listen_url and not self.swarm.peer_url_allowed(listen_url):
+            logger.warning(
+                "ignoring heartbeat from %s with unacceptable listen_url %s",
+                agent_id,
+                listen_url,
+            )
+            return
         self._maybe_follow_gateway(payload)
         self._maybe_follow_gateway_capacity(payload)
         spill, per_backend = peer_capacity_from_payload(payload)
@@ -98,7 +118,7 @@ class SwarmTasksMixin:
                 backends=payload.get("backends", []),
                 routing_strategy=payload.get("routing_strategy", ""),
                 version=payload.get("version", ""),
-                max_concurrency=int(payload.get("max_concurrency", 0) or 0),
+                max_concurrency=_peer_int(payload, "max_concurrency"),
                 draining=bool(payload.get("draining", False)),
                 # UI-4a, absent-tolerant: a peer on an older build sends
                 # neither key and reads as [] / [], which is the correct
@@ -149,6 +169,15 @@ class SwarmTasksMixin:
                         "mDNS peer %s is loopback-bound (unreachable); "
                         "it must serve with --host 0.0.0.0 to join",
                         agent_id,
+                    )
+                    return
+                if not is_discovered_peer_url(url):
+                    # An mDNS TXT record is anyone's to write. Before the
+                    # token leaves this host, bound where it can go.
+                    logger.warning(
+                        "ignoring mDNS peer %s with unacceptable listen_url %s",
+                        agent_id,
+                        url,
                     )
                     return
                 record = await self.swarm.fetch_peer(url, discovered_via="mdns")

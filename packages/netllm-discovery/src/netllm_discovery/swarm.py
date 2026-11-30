@@ -11,7 +11,12 @@ from typing import Any
 import httpx
 from netllm_core.models import Backend, BackendHealth, NetllmConfig
 
-from netllm_discovery.lan import is_lan_reachable_agent_url
+from netllm_discovery.lan import (
+    is_acceptable_peer_url,
+    is_lan_reachable_agent_url,
+    is_loopback_peer_url,
+    sends_token_off_lan,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +219,25 @@ class SwarmRegistry:
 
         return agent_url_from_listen(self.config.agent.listen)
 
+    def peer_url_allowed(self, url: str) -> bool:
+        """Scheme, host and loopback rules for any address we store or contact.
+
+        ``is_lan_reachable_agent_url`` is consulted rather than duplicated
+        on purpose: it is the one place that already says "loopback is not a
+        peer", and the two-agent test harness relaxes exactly that seam.
+        """
+        if is_acceptable_peer_url(url):
+            return True
+        # Only the loopback rule is relaxed, and only when the seam says so.
+        return is_loopback_peer_url(url) and is_lan_reachable_agent_url(url)
+
     def register_peer(self, record: PeerRecord) -> None:
+        url = record.listen_url.rstrip("/")
+        if url and not self.peer_url_allowed(url):
+            logger.warning(
+                "ignoring peer %s with unacceptable listen_url %s", record.agent_id, url
+            )
+            return
         record.last_seen = time.time()
         previous = self.peers.get(record.agent_id)
         if previous is not None:
@@ -358,6 +381,10 @@ class SwarmRegistry:
         *,
         discovered_via: str = DEFAULT_DISCOVERY_SOURCE,
     ) -> PeerRecord | None:
+        token = self.config.swarm.cluster_token
+        if not self.peer_url_allowed(base_url) or sends_token_off_lan(base_url, token):
+            logger.warning("refusing to fetch peer with unacceptable url: %s", base_url)
+            return None
         url = base_url.rstrip("/") + "/netllm/v1/status"
         headers = self._auth_headers()
         try:
@@ -368,6 +395,18 @@ class SwarmRegistry:
                 data = resp.json()
                 probed = base_url.rstrip("/")
                 reported = str(data.get("listen_url", "") or "").rstrip("/")
+                # The peer's idea of its own address is remote-controlled
+                # input. Gossip posts the cluster token to listen_url, so a
+                # value that is not a plausible peer address is dropped in
+                # favour of the address we actually reached.
+                if reported and not is_acceptable_peer_url(reported):
+                    logger.warning(
+                        "peer %s reported unacceptable listen_url %r; "
+                        "keeping probed address",
+                        base_url,
+                        reported,
+                    )
+                    reported = ""
                 # The URL we actually reached it on is reachable by
                 # definition; the one it reports about itself may be a
                 # loopback or a different interface. Keep both.
@@ -397,6 +436,13 @@ class SwarmRegistry:
             return None
 
     async def send_heartbeat(self, payload: dict[str, Any], peer_url: str) -> bool:
+        if not self.peer_url_allowed(peer_url) or sends_token_off_lan(
+            peer_url, self.config.swarm.cluster_token
+        ):
+            logger.warning(
+                "refusing to send heartbeat to unacceptable peer url: %s", peer_url
+            )
+            return False
         url = peer_url.rstrip("/") + "/netllm/v1/heartbeat"
         headers = self._auth_headers()
         try:
