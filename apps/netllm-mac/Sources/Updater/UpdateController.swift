@@ -127,21 +127,29 @@ final class UpdateController {
               release.assetSize <= 0 || size == release.assetSize else {
             return false
         }
-        if let shaURL = release.sha256URL {
-            do {
-                let expected = try await fetchExpectedSHA256(from: shaURL)
-                let verified = await Task.detached(priority: .utility) {
-                    Self.verifySHA256(file: destination, expectedHex: expected)
-                }.value
-                if !verified {
-                    UpdateLogger.log("cached DMG failed SHA256 check for v\(release.version)")
-                    try? FileManager.default.removeItem(at: destination)
-                    return false
-                }
-            } catch {
-                UpdateLogger.log("cached DMG SHA256 fetch failed: \(error.localizedDescription)")
+        // Fail closed: a release without a <asset>.sha256 sidecar is not
+        // installable. The sidecar is the only integrity check on the DMG
+        // (the bundle's signature is not verified anywhere), so skipping it
+        // "when absent" would make the check optional for exactly the
+        // release an attacker controls.
+        guard let shaURL = release.sha256URL else {
+            UpdateLogger.log("cached DMG for v\(release.version) has no SHA256 sidecar; refusing")
+            try? FileManager.default.removeItem(at: destination)
+            return false
+        }
+        do {
+            let expected = try await fetchExpectedSHA256(from: shaURL)
+            let verified = await Task.detached(priority: .utility) {
+                Self.verifySHA256(file: destination, expectedHex: expected)
+            }.value
+            if !verified {
+                UpdateLogger.log("cached DMG failed SHA256 check for v\(release.version)")
+                try? FileManager.default.removeItem(at: destination)
                 return false
             }
+        } catch {
+            UpdateLogger.log("cached DMG SHA256 fetch failed: \(error.localizedDescription)")
+            return false
         }
         cancelActiveDownload()
         setState(.readyToInstall(localDMG: destination, release: release))
@@ -315,15 +323,18 @@ final class UpdateController {
                 }
             }
             try FileManager.default.moveItem(at: tmp, to: destination)
-            if let shaURL = release.sha256URL {
-                let expected = try await fetchExpectedSHA256(from: shaURL)
-                let verified = await Task.detached(priority: .utility) {
-                    Self.verifySHA256(file: destination, expectedHex: expected)
-                }.value
-                if !verified {
-                    try? FileManager.default.removeItem(at: destination)
-                    throw UpdateError.verificationFailed("SHA256 mismatch")
-                }
+            // Fail closed here too: no sidecar, no install.
+            guard let shaURL = release.sha256URL else {
+                try? FileManager.default.removeItem(at: destination)
+                throw UpdateError.verificationFailed("Release has no SHA256 sidecar")
+            }
+            let expected = try await fetchExpectedSHA256(from: shaURL)
+            let verified = await Task.detached(priority: .utility) {
+                Self.verifySHA256(file: destination, expectedHex: expected)
+            }.value
+            if !verified {
+                try? FileManager.default.removeItem(at: destination)
+                throw UpdateError.verificationFailed("SHA256 mismatch")
             }
             activeDownloadRelease = nil
             UpdateLogger.log("download complete v\(release.version) at \(destination.path)")

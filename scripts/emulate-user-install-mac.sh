@@ -16,7 +16,8 @@ echo "==> Building release Stage app"
 [[ -d "$STAGE_APP" ]] || { echo "Stage app missing: $STAGE_APP" >&2; exit 1; }
 
 chmod +x "$INSTALLER"
-"$INSTALLER" --source "$STAGE_APP"
+# Local build is ad-hoc signed: let the installer strip its quarantine.
+NETLLM_ALLOW_UNSIGNED=1 "$INSTALLER" --source "$STAGE_APP"
 
 cat <<EOF
 To repeat this flow later:

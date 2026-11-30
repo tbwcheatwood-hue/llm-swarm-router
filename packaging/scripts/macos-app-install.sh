@@ -280,8 +280,15 @@ verify_agent_endpoints() {
   log_line "Verified ${base}/ui/ (HTTP 200)"
 }
 
+# Quarantine is what makes Gatekeeper evaluate the bundle. Release builds are
+# signed and notarized, so they pass it and must NOT be stripped: stripping
+# lets an unsigned or tampered build start without ever being assessed. Set
+# NETLLM_ALLOW_UNSIGNED=1 for a local, ad-hoc-signed build only.
+ALLOW_UNSIGNED="${NETLLM_ALLOW_UNSIGNED:-0}"
+
 strip_download_quarantine() {
   local path="$1"
+  [[ "$ALLOW_UNSIGNED" == "1" ]] || return 0
   [[ -e "$path" ]] || return 0
   if xattr -p com.apple.quarantine "$path" >/dev/null 2>&1; then
     log_line "Clearing Gatekeeper quarantine on $path"
@@ -345,7 +352,7 @@ fi
 
 log_line "Copying app to $INSTALL_PATH"
 ditto "$SOURCE_APP" "$INSTALL_PATH"
-xattr -dr com.apple.quarantine "$INSTALL_PATH" 2>/dev/null || true
+strip_download_quarantine "$INSTALL_PATH"
 
 verify_bundle_contents "$INSTALL_PATH"
 cleanup_update_cache

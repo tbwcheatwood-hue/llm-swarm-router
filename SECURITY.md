@@ -55,6 +55,21 @@ Examples of issues we want to hear about:
 - Vulnerabilities in third-party LLM backends (Ollama, LM Studio, oMLX, vLLM)
   unless netllm introduces a new attack surface
 
+## Known limits of the cluster token
+
+`swarm.cluster_token` is a shared bearer secret sent over plain HTTP. It
+separates a swarm from other people's traffic; it is not peer
+authentication:
+
+- Every agent that holds the token can administer every other agent.
+- An mDNS advertisement or heartbeat from a host **on the same private
+  network** can still claim to be a peer and receive the token. Peer
+  addresses are restricted to non-public, non-loopback literal addresses so
+  the token cannot be sent off the LAN, but an attacker who is already on
+  the LAN is inside that boundary.
+- Do not treat `--secure` as protection against a hostile host on the same
+  LAN until peers have individual identities.
+
 ## Response timeline
 
 We aim to:
