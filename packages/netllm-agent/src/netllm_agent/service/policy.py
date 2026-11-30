@@ -8,6 +8,7 @@ proxy surface runs (plan §3 Phase 4).
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import Mapping
 from typing import Any
 
@@ -51,10 +52,39 @@ class PolicyMixin:
             return {}
         return {str(k).lower(): str(v) for k, v in headers.items()}
 
+    def _strip_cluster_token(self, hdrs: dict[str, str]) -> dict[str, str]:
+        """Drop a credential that is merely the cluster token.
+
+        ``require_token_for_inference`` documents ``Authorization: Bearer
+        <cluster_token>`` (or ``x-api-key``) as how a LAN client
+        authenticates. The BYOK path reads the same two headers as a cloud
+        API key, so with ``cloud.enabled`` the swarm's shared secret was
+        minted into a cloud backend and presented to the provider's
+        ``/models`` endpoint. The cluster token is never a vendor key: strip
+        it here, once, before any surface looks at it.
+        """
+        token = (self.config.swarm.cluster_token or "").strip()
+        if not token:
+            return hdrs
+        scheme, _, credential = hdrs.get("authorization", "").partition(" ")
+        is_token = secrets.compare_digest(credential.strip(), token) or (
+            scheme.lower() != "bearer"
+            and secrets.compare_digest(hdrs.get("x-api-key", ""), token)
+        )
+        if not is_token:
+            return hdrs
+        return {
+            k: v for k, v in hdrs.items() if k not in ("authorization", "x-api-key")
+        }
+
     @staticmethod
     def _incoming_hops(headers: Mapping[str, str]) -> int:
         raw = headers.get(HOPS_HEADER, "").strip()
-        return int(raw) if raw.isdigit() else 0
+        # Guarded: an over-long digit string raises at int()'s own limit.
+        try:
+            return int(raw) if raw.isdigit() else 0
+        except ValueError:
+            return 0
 
     @staticmethod
     def _wants_local_only(headers: Mapping[str, str] | None) -> bool:
@@ -341,7 +371,7 @@ class PolicyMixin:
         so an exception out of this method needs no cleanup.
         """
         api_format = api_format_for(surface)
-        hdrs = self._normalize_headers(headers)
+        hdrs = self._strip_cluster_token(self._normalize_headers(headers))
         requested_model = payload.get("model", "")
         resolved_source = self._attribute_source(hdrs)
         source_cfg = self._source_config(resolved_source.id)
