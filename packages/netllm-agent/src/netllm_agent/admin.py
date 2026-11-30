@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 import secrets
+import socket
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import HTTPException, Request
 from netllm_core import config_guards, config_merge
@@ -39,9 +42,112 @@ from netllm_core.platform import local_admin_client_hosts
 
 from netllm_agent.service import AgentService
 
+_trusted_admin_hostnames: frozenset[str] | None = None
+
+
+def trusted_admin_hostnames() -> frozenset[str]:
+    """Names a browser may use to reach the admin surface.
+
+    Deliberately narrow, because the set is what stops DNS rebinding: a page
+    on ``evil.example`` that rebinds to 127.0.0.1 still sends ``Host:
+    evil.example``, and an address-only check would let it read the config
+    and the log. Only the machine's own name, its ``.local``/``.lan``
+    aliases, ``localhost`` and the addresses in ``local_admin_client_hosts``
+    are trusted. Anything that is not a literal IP must be in this set.
+
+    ``testserver`` is Starlette's TestClient default base URL; it is listed
+    for the same reason ``local_admin_client_hosts`` lists ``testclient``.
+    """
+    global _trusted_admin_hostnames
+    if _trusted_admin_hostnames is not None:
+        return _trusted_admin_hostnames
+    names: set[str] = {"localhost", "testserver"}
+    try:
+        own = socket.gethostname().lower()
+    except OSError:
+        own = ""
+    if own:
+        names.update({own, f"{own}.local", f"{own}.lan", f"{own}.home.arpa"})
+    _trusted_admin_hostnames = frozenset(names)
+    return _trusted_admin_hostnames
+
+
+def is_trusted_admin_host(hostname: str) -> bool:
+    """True for a literal IP or a name in :func:`trusted_admin_hostnames`."""
+    host = (hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        # A literal cannot be rebound, and local_admin_client_hosts() has
+        # already decided which addresses count as "this host".
+        return True
+    return host in trusted_admin_hostnames()
+
+
+def require_trusted_browser_context(request: Request) -> None:
+    """Refuse admin requests that a browser sent on another origin's behalf.
+
+    Being a local client is not enough on its own: the browser on this host
+    also visits other sites, and a page there can POST a ``text/plain`` body
+    to ``http://127.0.0.1:<port>/netllm/v1/admin/config`` without any
+    preflight (``request.json()`` does not look at the content type). So the
+    Host must be one of ours, and when the browser says where the request
+    came from (``Origin`` / ``Sec-Fetch-Site``) that has to be this origin.
+
+    Applies before the token branch as well as the loopback one: it costs a
+    scripted caller nothing (it sends neither header) and closes the same
+    door for a dashboard that ever grows remote-token support.
+    """
+    raw_host = (request.headers.get("host") or "").strip().lower()
+    if not is_trusted_admin_host(urlparse(f"//{raw_host}").hostname or ""):
+        raise HTTPException(status_code=403, detail="Untrusted Host header")
+    site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if site and site not in ("same-origin", "none"):
+        raise HTTPException(status_code=403, detail="Cross-site admin request refused")
+    origin = (request.headers.get("origin") or "").strip()
+    if origin and urlparse(origin).netloc.lower() != raw_host:
+        raise HTTPException(
+            status_code=403, detail="Cross-origin admin request refused"
+        )
+
+
+async def read_json_object(
+    request: Request, *, allow_empty: bool = False
+) -> dict[str, Any]:
+    """Parse a JSON-object body, insisting on the JSON content type.
+
+    Requiring ``application/json`` is what makes an admin POST un-forgeable
+    by a plain cross-site form or ``fetch(..., mode: "no-cors")``: the browser
+    has to ask permission first, and there is no CORS middleware to grant it.
+    """
+    media_type = (
+        (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    )
+    if media_type != "application/json":
+        if allow_empty and not (request.headers.get("content-length") or "").strip():
+            return {}
+        raise HTTPException(
+            status_code=415,
+            detail="Expected a JSON body with Content-Type: application/json",
+        )
+    try:
+        body = await request.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400, detail=f"Invalid JSON body: {exc}"
+        ) from exc
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Expected JSON object")
+    return body
+
 
 def require_admin_access(request: Request, cfg: NetllmConfig) -> None:
     """Allow admin routes from this host or with a valid cluster token."""
+    require_trusted_browser_context(request)
     client_host = (request.client.host if request.client else "").lower()
     if client_host in local_admin_client_hosts():
         return

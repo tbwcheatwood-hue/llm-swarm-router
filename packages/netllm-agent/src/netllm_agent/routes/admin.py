@@ -27,6 +27,7 @@ from netllm_agent.admin import (
     log_file_path,
     logs_payload,
     peers_scan_payload,
+    read_json_object,
     save_config_patch,
 )
 from netllm_agent.routes.context import RouteContext
@@ -137,10 +138,7 @@ def register(ctx: RouteContext) -> None:
         enable` runs in a different process and reads the same record.
         """
         gates.require_admin_access(request)
-        try:
-            body = await request.json()
-        except Exception:  # noqa: BLE001 — an empty body is the common case
-            body = {}
+        body = await read_json_object(request, allow_empty=True)
         api_key = ""
         if isinstance(body, dict):
             raw = body.get("api_key")
@@ -181,8 +179,8 @@ def register(ctx: RouteContext) -> None:
         already in flight here — nothing is cancelled. Runtime-only,
         never persisted; resets to False on the next process start."""
         gates.require_admin_access(request)
-        body = await request.json()
-        if not isinstance(body, dict) or "draining" not in body:
+        body = await read_json_object(request)
+        if "draining" not in body:
             raise HTTPException(
                 status_code=400, detail="Expected JSON object with 'draining': bool"
             )
@@ -249,9 +247,7 @@ def register(ctx: RouteContext) -> None:
     @app.post("/netllm/v1/admin/config")
     async def netllm_admin_config(request: Request) -> dict[str, Any]:
         gates.require_admin_access(request)
-        patch = await request.json()
-        if not isinstance(patch, dict):
-            raise HTTPException(status_code=400, detail="Expected JSON object")
+        patch = await read_json_object(request)
         listen_before = cfg.agent.listen
         result = save_config_patch(
             cfg,

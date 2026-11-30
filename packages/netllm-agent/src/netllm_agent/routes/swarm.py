@@ -14,7 +14,7 @@ from typing import Any
 
 from fastapi import HTTPException, Request, Response
 
-from netllm_agent.admin import client_env_vars
+from netllm_agent.admin import client_env_vars, read_json_object
 from netllm_agent.routes.context import RouteContext
 
 
@@ -86,7 +86,10 @@ def register(ctx: RouteContext) -> None:
 
     @app.post("/netllm/v1/heartbeat")
     async def netllm_heartbeat(request: Request) -> Response:
-        payload = await request.json()
+        # JSON content type on purpose: with no token configured this route
+        # is reachable from the whole LAN, and it must not be forgeable from
+        # a browser on this host either (see admin.read_json_object).
+        payload = await read_json_object(request)
         token = cfg.swarm.cluster_token
         if token:
             auth = request.headers.get("Authorization", "")
