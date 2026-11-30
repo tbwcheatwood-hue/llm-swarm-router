@@ -442,3 +442,9 @@ Fork → branch → PR against `main`. Use [Conventional Commits](https://www.co
 ## License
 
 MIT, see [LICENSE](LICENSE). Copyright (c) netllm contributors.
+
+## Dashboard (telemetry control center)
+
+![Dashboard overview](assets/screenshots/dashboard-overview.png)
+
+Dark-mode, telemetry-focused UI with live node grid, routing table, and health indicators.
