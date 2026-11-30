@@ -6,8 +6,8 @@ Thank you for helping make **llm-swarm-router** (netllm) a better mesh router fo
 
 | Topic | Where |
 |-------|-------|
-| Bug or regression | [Open a bug report](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml) |
-| Feature idea | [Open a feature request](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=feature_request.yml) |
+| Bug or regression | [Open a bug report](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml) |
+| Feature idea | [Open a feature request](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=feature_request.yml) |
 | Security issue | [SECURITY.md](SECURITY.md): please do **not** open a public issue |
 | Code of conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Agent/AI context | [AGENTS.md](AGENTS.md) |
@@ -29,7 +29,7 @@ You do not need to write code to help:
 **Requirements:** Python 3.11+, [uv](https://docs.astral.sh/uv/), git.
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync --frozen   # or uv sync after changing dependencies
 ./netllm init
@@ -222,7 +222,7 @@ Contributors are credited through git history and release notes. The project is 
 
 ## Questions?
 
-- **Usage / setup:** open a [bug report](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml) with the `question` label context, or check [docs/editor-integration.md](docs/editor-integration.md)
-- **Design discussion:** open a [feature request](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=feature_request.yml) before large PRs
+- **Usage / setup:** open a [bug report](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml) with the `question` label context, or check [docs/editor-integration.md](docs/editor-integration.md)
+- **Design discussion:** open a [feature request](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=feature_request.yml) before large PRs
 
 We appreciate every contribution, from a one-line doc fix to a new routing strategy.

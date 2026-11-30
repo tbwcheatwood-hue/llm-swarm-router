@@ -7,7 +7,7 @@ Start here: [docs/README.md](docs/README.md)
 | Topic | Doc |
 |-------|-----|
 | Platform overview | [docs/platform-matrix.md](docs/platform-matrix.md) |
-| Releases (DMG, deb, rpm, zip) | [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases) · [v0.2.3.5 notes](docs/release-notes/v0.2.3.5.md) |
+| Releases (DMG, deb, rpm, zip) | [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases) · [v0.2.3.5 notes](docs/release-notes/v0.2.3.5.md) |
 | Install (macOS) | [docs/macos-install.md](docs/macos-install.md) |
 | Install (Linux) | [docs/linux-install.md](docs/linux-install.md) |
 | Install (Windows) | [docs/windows-install.md](docs/windows-install.md) |
@@ -30,10 +30,10 @@ Start here: [docs/README.md](docs/README.md)
 ./netllm models
 ```
 
-2. Search [existing issues](https://github.com/matthewdcage/llm-swarm-router/issues).
+2. Search [existing issues](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues).
 
-3. Ask in [Discussions → Q&A](https://github.com/matthewdcage/llm-swarm-router/discussions/new?category=q-a)
-   for setup help, or open a [bug report](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml)
+3. Ask in [Discussions → Q&A](https://github.com/tbwcheatwood-hue/llm-swarm-router/discussions/new?category=q-a)
+   for setup help, or open a [bug report](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml)
    if something is clearly broken (include OS, version, backends, config, redact secrets).
 
 ## Contributing fixes

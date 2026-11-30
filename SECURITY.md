@@ -11,7 +11,7 @@ most recent tagged release when practical.
 | latest GitHub Release | yes |
 | older releases | best effort |
 
-Install updates from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases)
+Install updates from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases)
 or rebuild from `main` if you run from source.
 
 ## Reporting a vulnerability
@@ -21,10 +21,9 @@ or rebuild from `main` if you run from source.
 Instead, report privately by one of:
 
 1. **GitHub Security Advisories**, use
-   [Report a vulnerability](https://github.com/matthewdcage/llm-swarm-router/security/advisories/new)
-   on the repository (preferred).
-2. **Email**, contact the maintainer via the address listed on their
-   [GitHub profile](https://github.com/matthewdcage) or a private message on GitHub.
+   [Report a vulnerability](https://github.com/tbwcheatwood-hue/llm-swarm-router/security/advisories/new)
+   on this repository (preferred).
+2. **A private message** to the repository owner on GitHub.
 
 Include as much detail as you can:
 

@@ -1,6 +1,6 @@
 # netllm release packaging
 
-Build scripts for **macOS** (venvstacks + Swift app), **Linux** (deb/rpm), and **Windows** (portable zip). All platform artifacts are attached to one [GitHub Release](https://github.com/matthewdcage/llm-swarm-router/releases) by [.github/workflows/release.yml](../.github/workflows/release.yml).
+Build scripts for **macOS** (venvstacks + Swift app), **Linux** (deb/rpm), and **Windows** (portable zip). All platform artifacts are attached to one [GitHub Release](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases) by [.github/workflows/release.yml](../.github/workflows/release.yml).
 
 ## macOS (venvstacks + menubar app)
 

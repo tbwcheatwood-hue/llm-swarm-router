@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Search [existing issues](https://github.com/matthewdcage/llm-swarm-router/issues) first.
-        For security issues, use [SECURITY.md](https://github.com/matthewdcage/llm-swarm-router/blob/main/SECURITY.md) — do not file here.
+        Thanks for reporting a bug. Search [existing issues](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues) first.
+        For security issues, use [SECURITY.md](https://github.com/tbwcheatwood-hue/llm-swarm-router/blob/main/SECURITY.md) — do not file here.
 
   - type: dropdown
     id: platform

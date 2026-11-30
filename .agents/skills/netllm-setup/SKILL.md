@@ -40,7 +40,7 @@ allowed-tools:
 
 | User preference | Steps |
 |-----------------|-------|
-| **macOS menubar (macOS 26+)** | Clone [latest release tag](https://github.com/matthewdcage/llm-swarm-router/releases/latest) → `uv sync` → `uv pip install venvstacks` → `apps/netllm-mac/Scripts/build.sh release` → `packaging/scripts/macos-app-install.sh --source apps/netllm-mac/build/Stage/llm-swarm-router.app`. GitHub DMG is ad-hoc until notarized — see [docs/macos-install.md](../../docs/macos-install.md). |
+| **macOS menubar (macOS 26+)** | Clone [latest release tag](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest) → `uv sync` → `uv pip install venvstacks` → `apps/netllm-mac/Scripts/build.sh release` → `packaging/scripts/macos-app-install.sh --source apps/netllm-mac/build/Stage/llm-swarm-router.app`. GitHub DMG is ad-hoc until notarized — see [docs/macos-install.md](../../docs/macos-install.md). |
 | **macOS DMG (when notarized)** | Download `llm-swarm-router.dmg` from Releases → bundled `macos-app-install.sh --dmg` — not Gatekeeper-safe on macOS 26 until Developer ID notarization ships |
 | **Homebrew** | `brew tap matthewdcage/netllm <repo>` → `brew install netllm` → `brew services start netllm` |
 | **Linux deb/rpm** | Install `netllm_*_amd64.deb` or `netllm-*.rpm` from Releases → `netllm init` → `systemctl --user enable --now netllm`. See [docs/linux-install.md](../../docs/linux-install.md). |
@@ -107,7 +107,7 @@ After the agent is running, open **http://127.0.0.1:11400/ui/** (all platforms) 
 **Goal:** Fresh clone on a Mac with Ollama running
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync
 ./netllm init

@@ -35,7 +35,7 @@ final class UpdateController {
 
     private(set) var state: UpdateState = .idle
 
-    private let repo = "matthewdcage/llm-swarm-router"
+    private let repo = "tbwcheatwood-hue/llm-swarm-router"
     private let preferredAssetName = "llm-swarm-router.dmg"
     private var pollTask: Task<Void, Never>?
     private var server: ServerProcess?
@@ -605,7 +605,7 @@ final class ReleasesChecker: Sendable {
     let repo: String
     let preferredAssetName: String
 
-    init(repo: String = "matthewdcage/llm-swarm-router", preferredAssetName: String = "llm-swarm-router.dmg") {
+    init(repo: String = "tbwcheatwood-hue/llm-swarm-router", preferredAssetName: String = "llm-swarm-router.dmg") {
         self.repo = repo
         self.preferredAssetName = preferredAssetName
     }

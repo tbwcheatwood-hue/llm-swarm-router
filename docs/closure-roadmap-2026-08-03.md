@@ -66,8 +66,8 @@ Contract suite: **373 passed** on Phase B tree (366 @ main before merge; +7 Phas
 
 | Issue | Title | Priority | Closure path |
 |-------|-------|----------|--------------|
-| [#16](https://github.com/matthewdcage/llm-swarm-router/issues/16) | macOS source-build until notarization | P1 | Close when CI ships notarized DMG; until then keep as tracking |
-| [#10](https://github.com/matthewdcage/llm-swarm-router/issues/10) | In-app update UX polish | P3 | Focused macOS PR or close if v0.3.0.2+ fixes cover worst cases |
+| [#16](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/16) | macOS source-build until notarization | P1 | Close when CI ships notarized DMG; until then keep as tracking |
+| [#10](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/10) | In-app update UX polish | P3 | Focused macOS PR or close if v0.3.0.2+ fixes cover worst cases |
 
 ### Findings register — still open
 

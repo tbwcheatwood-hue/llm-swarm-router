@@ -16,7 +16,7 @@
 # llm-swarm-router
 
 <p align="center">
-  <a href="https://github.com/matthewdcage/llm-swarm-router/releases/tag/v0.5.2.0"><img src="https://img.shields.io/badge/version-0.5.2.0-orange?style=for-the-badge" alt="Version 0.5.2.0"></a>
+  <a href="https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/tag/v0.5.2.0"><img src="https://img.shields.io/badge/version-0.5.2.0-orange?style=for-the-badge" alt="Version 0.5.2.0"></a>
   <a href="docs/macos-install.md"><img src="https://img.shields.io/badge/macOS-Menubar%20app-000000?style=for-the-badge&logo=apple&logoColor=white" alt="macOS app"></a>
   <a href="docs/linux-install.md"><img src="https://img.shields.io/badge/Linux-deb%2Frpm%20alpha-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux alpha"></a>
   <a href="docs/windows-install.md"><img src="https://img.shields.io/badge/Windows-zip%20alpha-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows alpha"></a>
@@ -76,6 +76,19 @@ Point **Cursor**, **Claude Code**, **Codex**, **Honcho**, or any compatible clie
 
 Both machines now share one model catalog, authenticate with the generated cluster token, and **spread same-model load automatically** (`local_spillover`: serve locally while idle, spill to the least-loaded peer when busy). Verify with `./netllm peers` and `./netllm models`. On a trusted home LAN you can skip the token: run `./netllm init --swarm && ./netllm serve` on both machines (no `join` needed) and they mesh via mDNS.
 
+### Security in this fork (v0.5.2.1)
+
+This repository is an independently maintained fork of llm-swarm-router. On top of v0.5.2.0 it closes four issues found in a security audit:
+
+- **Admin API is not cross-site forgeable.** `/netllm/v1/admin/*` and `/netllm/v1/config` now refuse a `Host` that is not this machine, a foreign `Origin`, or a `Sec-Fetch-Site: cross-site` request, and admin/heartbeat POSTs require `Content-Type: application/json`. Previously any web page open in a browser on the host could rewrite the config.
+- **The cluster token only goes to plausible peers.** Peer addresses must be `http(s)` and not loopback, link-local (cloud metadata) or `localhost`; addresses learned from mDNS must additionally be a non-public literal IP; a peer's self-reported `listen_url` is dropped when implausible. Previously an mDNS advertisement could point the token anywhere.
+- **The cluster token is never sent to a cloud vendor.** With `cloud.enabled`, a `Bearer <cluster_token>` used to authenticate inference was also read as an OpenAI/Anthropic key and presented to the provider. It is now stripped first.
+- **Smaller fixes:** malformed `max_concurrency` / over-long `x-netllm-hops` values no longer cause HTTP 500.
+
+What is still true: the cluster token is a **shared bearer secret over plain HTTP**. It separates your swarm from other traffic; it is not peer authentication, and a host that is already on the same LAN can still claim to be a peer. Use the open (no-token) mode only on a trusted LAN, and see [SECURITY.md](SECURITY.md) for the full picture.
+
+Regression tests: `tests/test_admin_browser_context.py`, `tests/test_peer_url_boundaries.py`, `tests/test_cluster_token_not_vendor_key.py`.
+
 ### What's new in v0.5.1
 
 - **`GET /netllm/v1/status/quick`** — Enriched status payload without deep scan/probe, returns in ~5s (22 keys vs 60-70s for full status). Includes `model_pools`, `model_aliases`, and `peer_health` for LAN mesh awareness.
@@ -105,7 +118,7 @@ Both machines now share one model catalog, authenticate with the generated clust
 
 Overview: [docs/platform-matrix.md](docs/platform-matrix.md) · Full doc index: [docs/README.md](docs/README.md)
 
-**Latest release:** [v0.4.5.0](https://github.com/matthewdcage/llm-swarm-router/releases/tag/v0.4.5.0): unified telemetry API, web Serving tab, macOS System/Serving Stats menus; [v0.4.1.0](https://github.com/matthewdcage/llm-swarm-router/releases/tag/v0.4.1.0): embeddings endpoint and capability-aware routing. [All releases](https://github.com/matthewdcage/llm-swarm-router/releases).
+**Latest release:** [v0.4.5.0](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/tag/v0.4.5.0): unified telemetry API, web Serving tab, macOS System/Serving Stats menus; [v0.4.1.0](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/tag/v0.4.1.0): embeddings endpoint and capability-aware routing. [All releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases).
 
 ---
 
@@ -114,7 +127,7 @@ Overview: [docs/platform-matrix.md](docs/platform-matrix.md) · Full doc index: 
 **On macOS 26 (Tahoe)+:** GitHub release DMGs are ad-hoc signed until Apple notarization is enabled — Gatekeeper may block them. **Build from source and run the install script** (tested path):
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router && git checkout v0.4.5.0
 uv sync && uv pip install venvstacks
 apps/netllm-mac/Scripts/build.sh release
@@ -143,17 +156,13 @@ Install: [docs/macos-install.md](docs/macos-install.md) · Troubleshooting: [doc
 
 ### Optional: Homebrew
 
-```bash
-brew tap matthewdcage/netllm https://github.com/matthewdcage/llm-swarm-router
-brew install netllm
-brew services start netllm
-```
+Not available from this fork. The `matthewdcage/netllm` tap is maintained by the original author; install from source or from this repository's [Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest) instead.
 
 ---
 
 ## Linux: install
 
-**Recommended:** download from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases/latest):
+**Recommended:** download from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest):
 
 | Asset | Install |
 |-------|---------|
@@ -176,7 +185,7 @@ Full steps: [docs/linux-install.md](docs/linux-install.md) · Issues: [docs/linu
 
 ## Windows: install
 
-**Recommended:** download `netllm-*-windows-x64.zip` from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases/latest).
+**Recommended:** download `netllm-*-windows-x64.zip` from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest).
 
 1. Extract to a folder (e.g. `%LOCALAPPDATA%\netllm`).
 2. Open PowerShell **as Administrator** in that folder.
@@ -203,7 +212,7 @@ Full steps: [docs/windows-install.md](docs/windows-install.md) · Issues: [docs/
 For development, CI, or running without packaged installers:
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync
 ./netllm init
@@ -250,7 +259,7 @@ Pick a model ID from `./netllm models` (or the app **Settings → Models** tab).
 
 <table>
 <tr><td><b>Native macOS app</b></td><td>Build from source + install script on macOS 26+ (menubar supervisor, welcome wizard, Settings UI). GitHub DMG returns when notarized. Embeds the Python agent.</td></tr>
-<tr><td><b>Linux &amp; Windows packages (alpha)</b></td><td><code>.deb</code> / <code>.rpm</code> with systemd user unit, or Windows zip + <code>NetllmAgent</code> service, first packaged release for these platforms. Same agent core as macOS. Install from <a href="https://github.com/matthewdcage/llm-swarm-router/releases/latest">GitHub Releases</a>.</td></tr>
+<tr><td><b>Linux &amp; Windows packages (alpha)</b></td><td><code>.deb</code> / <code>.rpm</code> with systemd user unit, or Windows zip + <code>NetllmAgent</code> service, first packaged release for these platforms. Same agent core as macOS. Install from <a href="https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest">GitHub Releases</a>.</td></tr>
 <tr><td><b>Web dashboard (all platforms)</b></td><td><a href="http://127.0.0.1:11400/ui/">http://127.0.0.1:11400/ui/</a>, status, models, peers, discover, copy client env. macOS menubar adds <b>Open Dashboard</b>; Linux/Windows use browser + <code>netllm env</code>.</td></tr>
 <tr><td><b>Zero-touch local discovery</b></td><td>Agent scans on every start, oMLX (<code>:8080</code>+, macOS), Ollama (<code>:11434</code>), LM Studio (<code>:1234</code>), vLLM (<code>:8000</code>). Per-machine overrides in Settings or <code>discovery.provider_urls</code>. Found URLs persist automatically.</td></tr>
 <tr><td><b>Network-wide model catalog</b></td><td>See local and LAN models in one place (<code>netllm models --lan</code> or Settings → Models). Peers advertise what they can run; routing follows your strategy.</td></tr>
@@ -408,7 +417,7 @@ Human contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md) · Agent context: [A
 
 ## If this helps you
 
-If **llm-swarm-router** saves you time in your home lab, consider [**starring**](https://github.com/matthewdcage/llm-swarm-router/stargazers) the repo, **sharing** it with others who run local LLMs, and **opening issues or PRs** when you hit gaps. Every star and share helps more people find a path off single-machine `base_url` juggling.
+If **llm-swarm-router** saves you time in your home lab, consider [**starring**](https://github.com/tbwcheatwood-hue/llm-swarm-router/stargazers) the repo, **sharing** it with others who run local LLMs, and **opening issues or PRs** when you hit gaps. Every star and share helps more people find a path off single-machine `base_url` juggling.
 
 ---
 
@@ -418,8 +427,8 @@ If **llm-swarm-router** saves you time in your home lab, consider [**starring**]
 
 | Action | Link |
 |--------|------|
-| Report a bug | [Bug report template](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml) |
-| Suggest a feature | [Feature request template](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=feature_request.yml) |
+| Report a bug | [Bug report template](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml) |
+| Suggest a feature | [Feature request template](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=feature_request.yml) |
 | Development setup & PR workflow | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Code of conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Security disclosure | [SECURITY.md](SECURITY.md) |
@@ -428,7 +437,7 @@ If **llm-swarm-router** saves you time in your home lab, consider [**starring**]
 **Quick start for contributors:**
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync
 ./netllm init

@@ -3,7 +3,7 @@ Version:        @VERSION@
 Release:        @RELEASE@%{?dist}
 Summary:        Mesh router for local LLM backends
 License:        MIT
-URL:            https://github.com/matthewdcage/llm-swarm-router
+URL:            https://github.com/tbwcheatwood-hue/llm-swarm-router
 Source0:        netllm-%{version}.tar.gz
 BuildArch:      x86_64
 Requires:        python3 >= 3.11

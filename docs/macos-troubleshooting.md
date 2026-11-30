@@ -49,7 +49,7 @@ Release DMGs are **ad-hoc signed** until [Developer ID notarization](macos-code-
 **macOS 26 (Tahoe) and later:** ad-hoc menubar apps are blocked (`no usable signature`). Clearing quarantine or mounting the DMG does **not** fix this. Use **build from source + install script** (recommended):
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router && git checkout v0.3.0.2   # or latest tag
 uv sync && uv pip install venvstacks
 apps/netllm-mac/Scripts/build.sh release
@@ -227,6 +227,6 @@ netllm test
 scripts/agent-verify-setup.sh   # from repo root
 ```
 
-Report a bug: [GitHub issues](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml) (include macOS version, install channel, `./netllm doctor` output, redact tokens).
+Report a bug: [GitHub issues](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml) (include macOS version, install channel, `./netllm doctor` output, redact tokens).
 
 Other platforms: [linux-troubleshooting.md](linux-troubleshooting.md) · [windows-troubleshooting.md](windows-troubleshooting.md)

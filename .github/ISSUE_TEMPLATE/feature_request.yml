@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Describe the problem you are trying to solve. For large features, maintainers may ask you to discuss in the issue before opening a PR.
-        See [CONTRIBUTING.md](https://github.com/matthewdcage/llm-swarm-router/blob/main/CONTRIBUTING.md).
+        See [CONTRIBUTING.md](https://github.com/tbwcheatwood-hue/llm-swarm-router/blob/main/CONTRIBUTING.md).
 
   - type: textarea
     id: problem

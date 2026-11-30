@@ -19,7 +19,7 @@ Run the mesh router in a terminal with `netllm serve`.
 
 ## Portable zip (recommended)
 
-Download `netllm-<version>-windows-x64.zip` from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases/latest) (e.g. `netllm-0.2.3.5-windows-x64.zip` from [v0.2.3.5](https://github.com/matthewdcage/llm-swarm-router/releases/tag/v0.2.3.5), **alpha** package for Windows).
+Download `netllm-<version>-windows-x64.zip` from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest) (e.g. `netllm-0.2.3.5-windows-x64.zip` from [v0.2.3.5](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/tag/v0.2.3.5), **alpha** package for Windows).
 
 1. Extract to a folder (e.g. `%LOCALAPPDATA%\netllm`).
 2. Open PowerShell **as Administrator** in that folder.
@@ -48,7 +48,7 @@ Until winget-pkgs is updated, use the portable zip from Releases.
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.11+.
 
 ```powershell
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync
 .\netllm init

@@ -21,7 +21,7 @@ from netllm_core.install_detect import (
 from netllm_core.sdk_versions import sdk_versions_payload
 from netllm_core.version import get_version
 
-GITHUB_REPO = "matthewdcage/llm-swarm-router"
+GITHUB_REPO = "tbwcheatwood-hue/llm-swarm-router"
 GITHUB_LATEST_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 USER_AGENT = f"netllm/{get_version()}"
 

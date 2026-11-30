@@ -16,7 +16,7 @@ Works on Tahoe without Gatekeeper blocks. Uses the same installer CI validates b
 **Requirements:** macOS 15+, **Apple Silicon** ([platform limits](platform-matrix.md#platform-limits) — no Intel menubar or DMG artifact), [uv](https://docs.astral.sh/uv/), git, Xcode command-line tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 git checkout v0.3.0.2   # or latest tag from GitHub Releases
 
@@ -46,7 +46,7 @@ The app installs a CLI shim at `~/.config/netllm/bin/netllm` for terminal contro
 Agent + web dashboard without the Swift menubar app:
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 git checkout v0.3.0.2   # or latest tag
 
@@ -62,7 +62,7 @@ Dashboard: http://127.0.0.1:11400/ui/
 CLI agent background service (not the menubar app):
 
 ```bash
-brew tap matthewdcage/netllm https://github.com/matthewdcage/llm-swarm-router
+brew tap matthewdcage/netllm https://github.com/tbwcheatwood-hue/llm-swarm-router
 brew install netllm
 brew services start netllm   # background agent
 ```
@@ -73,7 +73,7 @@ Logs: `$(brew --prefix)/var/log/netllm.log`
 
 Once [Developer ID notarization](macos-code-signing.md) is enabled in CI, the release DMG will return as the drag-to-Applications path:
 
-1. Download `llm-swarm-router.dmg` from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases/latest).
+1. Download `llm-swarm-router.dmg` from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest).
 2. Install with the bundled terminal installer (not drag-only on macOS 26):
 
 ```bash

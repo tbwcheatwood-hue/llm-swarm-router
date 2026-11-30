@@ -6,7 +6,7 @@ Install the mesh router as a background **systemd user service** or run from sou
 
 ## Package install (recommended)
 
-Download from [GitHub Releases](https://github.com/matthewdcage/llm-swarm-router/releases/latest) (e.g. [v0.2.3.5](https://github.com/matthewdcage/llm-swarm-router/releases/tag/v0.2.3.5), **alpha** packages for Linux):
+Download from [GitHub Releases](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/latest) (e.g. [v0.2.3.5](https://github.com/tbwcheatwood-hue/llm-swarm-router/releases/tag/v0.2.3.5), **alpha** packages for Linux):
 
 | Asset | Install |
 |-------|---------|
@@ -37,7 +37,7 @@ Logs: `journalctl --user -u netllm -f` and `~/.local/state/netllm/logs/agent.log
 ## Source install (development)
 
 ```bash
-git clone https://github.com/matthewdcage/llm-swarm-router.git
+git clone https://github.com/tbwcheatwood-hue/llm-swarm-router.git
 cd llm-swarm-router
 uv sync
 ./netllm init

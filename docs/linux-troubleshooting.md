@@ -119,6 +119,6 @@ netllm test
 
 Maintainer rehearsal: `./scripts/emulate-user-install-linux.sh`
 
-Bug reports: [GitHub issues](https://github.com/matthewdcage/llm-swarm-router/issues/new?template=bug_report.yml).
+Bug reports: [GitHub issues](https://github.com/tbwcheatwood-hue/llm-swarm-router/issues/new?template=bug_report.yml).
 
 Other platforms: [macos-troubleshooting.md](macos-troubleshooting.md) · [windows-troubleshooting.md](windows-troubleshooting.md)
