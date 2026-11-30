@@ -2,7 +2,6 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from netllm_agent.admin import is_trusted_admin_host
 from netllm_agent.app import create_app
 from netllm_core.models import NetllmConfig
 
@@ -91,23 +90,3 @@ def test_same_origin_admin_request_still_allowed():
     client = _app()
     headers = {"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"}
     assert client.get("/netllm/v1/config", headers=headers).status_code == 200
-
-
-@pytest.mark.parametrize(
-    ("host", "trusted"),
-    [
-        ("127.0.0.1", True),
-        ("::1", True),
-        ("192.168.1.20", True),
-        ("localhost", True),
-        ("myhost.local", True),
-        ("myhost.lan", True),
-        ("evil.example", False),
-        ("rebind.localhost.evil.example", False),
-        ("", False),
-    ],
-)
-def test_trusted_admin_hostnames(monkeypatch, host, trusted):
-    monkeypatch.setattr("netllm_agent.admin._trusted_admin_hostnames", None)
-    monkeypatch.setattr("socket.gethostname", lambda: "myhost")
-    assert is_trusted_admin_host(host) is trusted

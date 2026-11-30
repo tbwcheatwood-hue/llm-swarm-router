@@ -225,12 +225,15 @@ DOCTOR_CHECK_IDS = (
     "swarm.mdns_available",
     "cli.global_path",
     "backends.local_online",
+    "discovery.strata_unloaded",
+    "discovery.strata_omlx_port",
     "cloud.anthropic_key",
     "agent.lan_ip",
     "agent.supervisor",
     "agent.port_conflict",
     "swarm.mdns_advertise",
     "swarm.mdns_multicast",
+    "swarm.overlay_vpn_fallback",
 )
 
 #: Rich markup per severity for the check inventory.
@@ -477,6 +480,41 @@ def doctor(  # noqa: PLR0912, PLR0915 - one check per branch by design
         )
     )
 
+    strata_online = [
+        r for r in results if r.get("id") == "strata" and r.get("status") == "online"
+    ]
+    strata_unloaded = [r for r in strata_online if r.get("engine_loaded") is False]
+    if strata_unloaded:
+        urls = ", ".join(str(r.get("url", "?")) for r in strata_unloaded)
+        checks.append(
+            doctor_check(
+                "discovery.strata_unloaded",
+                ok=True,
+                severity="warn",
+                title="Strata is reachable but no model is loaded yet",
+                detail=(
+                    f"{urls} — when routing.strata_auto_load is true, netllm "
+                    "POSTs /load before the first routed request"
+                ),
+                fix="Wait for auto-load on first chat, or load a model in Strata",
+            )
+        )
+
+    if "omlx" in cfg.discovery.providers and "strata" in cfg.discovery.providers:
+        checks.append(
+            doctor_check(
+                "discovery.strata_omlx_port",
+                ok=True,
+                severity="warn",
+                title="oMLX and Strata both use default port 8080",
+                detail=(
+                    "Discovery fingerprints each URL once; enable only one "
+                    "provider per host unless you pin custom endpoints"
+                ),
+                fix="See docs/strata-integration.md",
+            )
+        )
+
     has_anthropic_backend = any(
         b.provider == "anthropic" for b in cfg.routing.backends if b.enabled
     )
@@ -664,6 +702,42 @@ def doctor(  # noqa: PLR0912, PLR0915 - one check per branch by design
                 )
             except RuntimeError:
                 pass
+
+    if str(getattr(cfg.swarm, "overlay_discovery", "auto")).lower() != "off":
+        try:
+            base = listen_url(cfg.agent.listen)
+            with httpx.Client(timeout=3.0) as client:
+                resp = client.get(f"{base}/netllm/v1/status")
+            if resp.status_code == 200:
+                for peer in resp.json().get("peers") or []:
+                    health = peer.get("address_health") or []
+                    lan_down = any(
+                        h.get("kind") == "lan" and h.get("status") != "online"
+                        for h in health
+                        if isinstance(h, dict)
+                    )
+                    vpn_up = any(
+                        h.get("kind") == "vpn" and h.get("status") == "online"
+                        for h in health
+                        if isinstance(h, dict)
+                    )
+                    if lan_down and vpn_up:
+                        aid = peer.get("agent_id", "peer")
+                        checks.append(
+                            doctor_check(
+                                "swarm.overlay_vpn_fallback",
+                                ok=False,
+                                severity="warn",
+                                title=f"Peer {aid}: LAN path down, VPN path up",
+                                detail=(
+                                    "Mesh routing can use the overlay address "
+                                    "from gossip. See docs/overlay-peer-discovery.md."
+                                ),
+                                fix="",
+                            )
+                        )
+        except Exception:
+            pass
 
     payload = doctor_report(checks)
     issues = payload["issues"]
