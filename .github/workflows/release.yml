@@ -88,7 +88,7 @@ jobs:
       - run: |
           ver="$(defaults read "$PWD/apps/netllm-mac/build/Stage/llm-swarm-router.app/Contents/Info" CFBundleShortVersionString)"
           test "$ver" = "$NETLLM_VERSION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: netllm-mac-dmg
           path: |
@@ -119,7 +119,7 @@ jobs:
       - run: NETLLM_VERSION="$NETLLM_VERSION" packaging/linux/build-rpm.sh
       - run: |
           packaging/scripts/write-sha256-sidecar.sh dist/*.deb dist/*.rpm | tee dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: netllm-linux-packages
           path: |
@@ -157,7 +157,7 @@ jobs:
           $hash = (Get-FileHash -Path $zip.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash  $($zip.Name)" | Out-File -Encoding utf8 "dist/$($zip.Name).sha256"
           "$hash  $($zip.Name)" | Out-File -Encoding utf8 dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: netllm-windows-zip
           path: |

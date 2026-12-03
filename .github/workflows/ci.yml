@@ -147,7 +147,7 @@ jobs:
           if (-not (Test-Path dist/zip-check/Scripts/netllm.exe)) {
             throw 'missing Scripts/netllm.exe in zip'
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact_path }}
