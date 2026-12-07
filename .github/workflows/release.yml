@@ -97,7 +97,7 @@ jobs:
             dist/SHA256SUMS
       - name: Attach DMG and checksums to release
         if: github.event_name == 'release' && needs.resolve-version.outputs.is_prerelease == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/llm-swarm-router.dmg
@@ -130,7 +130,7 @@ jobs:
             dist/SHA256SUMS
       - name: Attach Linux packages to release
         if: github.event_name == 'release' && needs.resolve-version.outputs.is_prerelease == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.deb
@@ -167,7 +167,7 @@ jobs:
             packaging/windows/winget/netllm.yaml
       - name: Attach Windows zip and winget manifest to release
         if: github.event_name == 'release' && needs.resolve-version.outputs.is_prerelease == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/netllm-*-windows-x64.zip
